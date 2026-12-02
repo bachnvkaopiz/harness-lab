@@ -3,6 +3,7 @@ import { statsRouter } from './stats/peak'
 import { computeCheckout } from './parking/checkout'
 import { type ParkingFeeResponse, computeParkingFee } from './parking/fee'
 import { createPaymentStore, handlePaymentWebhook } from './payments/webhook'
+import { computeDailyReport } from './reports/daily'
 
 export function createApp(): express.Express {
   const app = express()
@@ -52,6 +53,16 @@ export function createApp(): express.Express {
   // M3 + M5: tính tiền khi xe ra, mã giảm giá, mất vé (R11–R16, R18–R20; thứ tự lỗi theo R20).
   app.post('/parking/checkout', (req, res) => {
     const result = computeCheckout(req.body)
+    if (!result.ok) {
+      res.status(400).json({ error: result.error })
+      return
+    }
+    res.json(result.body)
+  })
+
+  // M6: báo cáo doanh thu theo ngày, dùng chung kho webhook của app này (R21–R23).
+  app.get('/parking/reports/daily', (req, res) => {
+    const result = computeDailyReport(req.query.date, payments.list())
     if (!result.ok) {
       res.status(400).json({ error: result.error })
       return

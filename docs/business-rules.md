@@ -153,3 +153,5 @@ Mốc này do **người sửa tay**, không dùng Claude (xem `m4-sua-tay.md`).
 - Định dạng thời gian (chốt ở B2): không có giây (`2026-12-01T08:00+07:00`) → chấp nhận. `z` chữ thường, offset không có dấu `:` (`+0700`), giờ `24:00` → `INVALID_TIME`.
 - Thời gian gửi tính chính xác cả phần lẻ của giây: 15 phút 0,001 giây vẫn tính phí (R1).
 - `voucher` (chốt ở B4): không gửi trường → giảm 0. `null` hoặc không phải chuỗi → `INVALID_VOUCHER`. Kiểu M3 (`CheckoutResponse`…) chưa có trong `contracts/` nên khai báo trong `src/parking/checkout.ts`.
+- Kiểu response của M3, M5, M6 chưa có trong `contracts/` → khai báo trong `src/<module>/` (vd `DailyReportResponse` ở `src/reports/daily.ts`). Chỉ chuyển vào `contracts/` khi team mobile/KPay đồng ý.
+- Câu hỏi mở (M6): cùng `payment_id` gửi `FAILED` rồi `SUCCESS` → lần `SUCCESS` bị coi là trùng (R9), không vào doanh thu. Cần hỏi lại nghiệp vụ KPay.
