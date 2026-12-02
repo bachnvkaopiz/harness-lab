@@ -125,6 +125,24 @@ Mốc này do **người sửa tay**, không dùng Claude (xem `m4-sua-tay.md`).
 **R20. Thứ tự kiểm lỗi checkout (thay R16).**
 `INVALID_VEHICLE` → `INVALID_TIME` → `INVALID_LOST_TICKET` → `INVALID_VOUCHER` → `VOUCHER_EXPIRED` → `VOUCHER_NOT_APPLICABLE`.
 
+## M6 – Báo cáo doanh thu theo ngày (`GET /parking/reports/daily?date=YYYY-MM-DD`)
+
+**R21. Doanh thu ngày.**
+- Response 200: `{ "date": "2026-12-02", "total": <số nguyên, đồng>, "count": <số giao dịch> }`.
+- `total` = tổng `amount` của các webhook M2 **đã được ghi nhận** (R9, lần đầu) có `status = "SUCCESS"` và `paid_at` rơi vào ngày `date` **theo giờ Việt Nam** (R5). `count` = số giao dịch đó.
+- Không có giao dịch nào → `{ date, total: 0, count: 0 }`.
+- Ví dụ: `paid_at` `2026-12-01T17:30:00Z` là 00:30 ngày 02/12 giờ Việt Nam → tính vào ngày `2026-12-02`, không phải `2026-12-01`.
+
+**R22. Không tính.**
+- `status = "FAILED"`.
+- Webhook trùng `payment_id` (R9): chỉ tính lần đầu.
+- Webhook bị từ chối (401 `INVALID_SIGNATURE`, 400 `INVALID_PAYLOAD`).
+- Dữ liệu dùng chung kho của webhook trong cùng một `createApp()`; app mới → báo cáo rỗng.
+
+**R23. Tham số `date`.**
+- Phải là chuỗi đúng dạng `YYYY-MM-DD` (đủ 2 chữ số tháng/ngày) và là ngày có thật.
+- Thiếu, sai dạng, ngày không có thật (`2026-02-30`, `2026-13-01`), có kèm giờ, hoặc truyền nhiều lần → `400 { "error": "INVALID_DATE" }`.
+
 ## Câu hỏi đã chốt (từ B1)
 
 - **Biểu giá** không phải theo giờ đơn giản: xe máy theo R2, ô tô theo R3 + R4. Không tự đặt giá khác.
