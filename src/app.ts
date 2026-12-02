@@ -1,4 +1,5 @@
 import express from 'express'
+import { statsRouter } from './stats/peak'
 import { computeCheckout } from './parking/checkout'
 import { type ParkingFeeResponse, computeParkingFee } from './parking/fee'
 import { createPaymentStore, handlePaymentWebhook } from './payments/webhook'
@@ -58,5 +59,6 @@ export function createApp(): express.Express {
     res.json(result.body)
   })
 
+  app.use(statsRouter)
   return app
 }
