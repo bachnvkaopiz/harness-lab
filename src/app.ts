@@ -49,7 +49,7 @@ export function createApp(): express.Express {
     res.json(body)
   })
 
-  // M3: tính tiền khi xe ra, có mã giảm giá (R11–R16).
+  // M3 + M5: tính tiền khi xe ra, mã giảm giá, mất vé (R11–R16, R18–R20; thứ tự lỗi theo R20).
   app.post('/parking/checkout', (req, res) => {
     const result = computeCheckout(req.body)
     if (!result.ok) {

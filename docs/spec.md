@@ -50,10 +50,38 @@ Chỉ làm API (Node.js + TypeScript + Express). Dữ liệu để trong bộ nh
 - Mã lỗi: `400 { "error": "INVALID_HOUR" }` khi `hour` thiếu, không phải số nguyên, hoặc ngoài 0–23
 - Quy tắc áp dụng: R17
 
+## M5 – Mất vé
+
+- API: `POST /parking/checkout` (của M3), thêm trường tùy chọn `lostTicket: boolean`
+- Request: `{ "vehicle", "checkIn", "checkOut", "voucher"?, "lostTicket"? }`
+- Response 200: giữ dạng M3 `{ "originalFee": 265000, "discount": 9000, "fee": 256000 }`
+- Mã lỗi mới: `400 { "error": "INVALID_LOST_TICKET" }` khi `lostTicket` không phải boolean
+- Quy tắc áp dụng: R18, R19, R20 (và R11–R15 cho phần còn lại)
+
+#### Bảng ví dụ nghiệm thu M5
+
+| # | Quy tắc | vehicle | checkIn | checkOut | voucher | lostTicket | Kết quả đúng |
+|---|---|---|---|---|---|---|---|
+| 1 | R19 | car | 2026-12-01T08:00:00+07:00 | 2026-12-01T13:30:00+07:00 | (không gửi) | `true` | 200 `{ originalFee: 265000, discount: 0, fee: 265000 }` |
+| 2 | R19, R13 | car | 2026-12-01T08:00:00+07:00 | 2026-12-01T13:30:00+07:00 | `GIAM15` | `true` | 200 `{ originalFee: 265000, discount: 9000, fee: 256000 }` |
+| 3 | R19, R13, R4 | car | 2026-12-01T08:00:00+07:00 | 2026-12-02T14:00:00+07:00 | `GIAM15` | `true` | 200 `{ originalFee: 415000, discount: 30000, fee: 385000 }` |
+| 4 | R19, R14 | car | 2026-12-01T08:00:00+07:00 | 2026-12-01T08:16:00+07:00 | `OTO25K` | `true` | 200 `{ originalFee: 225000, discount: 25000, fee: 200000 }` |
+| 5 | R19, R14, R1 | car | 2026-12-01T08:00:00+07:00 | 2026-12-01T08:15:00+07:00 | `OTO25K` | `true` | 200 `{ originalFee: 200000, discount: 0, fee: 200000 }` |
+| 6 | R19, R2 | motorbike | 2026-12-01T08:00:00+07:00 | 2026-12-01T20:00:00+07:00 | (không gửi) | `true` | 200 `{ originalFee: 205000, discount: 0, fee: 205000 }` |
+| 7 | R18 | car | 2026-12-01T08:00:00+07:00 | 2026-12-01T13:30:00+07:00 | (không gửi) | `false` | 200 `{ originalFee: 65000, discount: 0, fee: 65000 }` |
+| 8 | R18 | car | 2026-12-01T08:00:00+07:00 | 2026-12-01T13:30:00+07:00 | (không gửi) | `"true"` | 400 `{ error: "INVALID_LOST_TICKET" }` |
+| 9 | R18 | car | 2026-12-01T08:00:00+07:00 | 2026-12-01T13:30:00+07:00 | (không gửi) | `1` | 400 `{ error: "INVALID_LOST_TICKET" }` |
+| 10 | R20 | truck | 2026-12-01T08:00:00+07:00 | 2026-12-01T13:30:00+07:00 | (không gửi) | `"x"` | 400 `{ error: "INVALID_VEHICLE" }` |
+| 11 | R20 | car | 2026-12-01T08:00:00+07:00 | abc | (không gửi) | `"x"` | 400 `{ error: "INVALID_TIME" }` |
+| 12 | R20 | car | 2026-12-01T08:00:00+07:00 | 2026-12-01T13:30:00+07:00 | `GIAM50` | `"x"` | 400 `{ error: "INVALID_LOST_TICKET" }` |
+| 13 | R19, R14 | motorbike | 2026-12-01T08:00:00+07:00 | 2026-12-01T20:00:00+07:00 | `OTO25K` | `true` | 400 `{ error: "VOUCHER_NOT_APPLICABLE" }` |
+| 14 | R19, R15 | car | 2026-12-31T20:00:00+07:00 | 2027-01-01T08:00:00+07:00 | `GIAM15` | `true` | 400 `{ error: "VOUCHER_EXPIRED" }` |
+| 15 | R18 | car | 2026-12-01T08:00:00+07:00 | 2026-12-01T13:30:00+07:00 | (không gửi) | `null` | 400 `{ error: "INVALID_LOST_TICKET" }` |
+
 ## Ngoài phạm vi
 
 - Database, đăng nhập/phân quyền, giao diện.
-- Vé tháng, báo cáo doanh thu, mất vé (để dành M5+; chỉ làm khi có ticket riêng).
+- Vé tháng, báo cáo doanh thu (để dành M6+; chỉ làm khi có ticket riêng).
 - Mã giảm giá khác `GIAM15`, `OTO25K`. Loại xe khác `motorbike`, `car`.
 - Gọi API KPay ra ngoài (`KPAY_API_KEY` chưa dùng).
 - Đổi tên trường hay kiểu trong `contracts/api.ts`.
