@@ -1,4 +1,3 @@
-```markdown
 ---
 name: reviewer
 description: Review diff hiện tại theo docs/business-rules.md trước khi tạo PR. Dùng khi người dùng nhờ review hoặc trước khi mở PR.
