@@ -3,7 +3,7 @@ import { Router } from 'express'
 
 // Giờ cao điểm (giờ Việt Nam): 07:00–08:59 và 17:00–18:59
 export function isPeakHour(hour: number): boolean {
-  return hour == 7 || hour == 8 || hour == 17 || hour == 18
+  return hour === 7 || hour === 8 || hour === 17 || hour === 18
 }
 
 export const statsRouter = Router()
