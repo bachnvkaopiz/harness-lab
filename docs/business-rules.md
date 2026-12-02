@@ -108,6 +108,23 @@ Mốc này do **người sửa tay**, không dùng Claude (xem `m4-sua-tay.md`).
 - `hour` hợp lệ (số nguyên 0–23) → `200 { "hour": <số>, "peak": true | false }`.
 - `hour` thiếu, không phải số, hoặc ngoài 0–23 → `400 { "error": "INVALID_HOUR" }`.
 
+## M5 – Mất vé (`POST /parking/checkout`, thêm `lostTicket`)
+
+**R18. Cờ mất vé.**
+- `lostTicket` là trường tùy chọn của `POST /parking/checkout`. Không gửi hoặc `false` → tính như M3.
+- `lostTicket` có gửi nhưng không phải boolean (`"true"`, `1`, `null`…) → `400 { "error": "INVALID_LOST_TICKET" }`.
+- `POST /parking/fee` (M1) không đổi, không nhận `lostTicket`.
+
+**R19. Tiền phạt mất vé.**
+- `lostTicket: true` → cộng phạt **200.000đ** vào phí gốc: `originalFee = phí gửi xe (R1–R6) + 200.000`.
+- Mã giảm giá **không áp dụng cho tiền phạt**: `discount` tính theo R13/R14 trên **phí gửi xe** (chưa cộng phạt). Với `OTO25K`, `discount` không vượt phí gửi xe.
+- `fee = originalFee − discount`. Response giữ nguyên dạng M3: `{ originalFee, discount, fee }`.
+- Ví dụ: ô tô 5 giờ 30 phút (65.000) + mất vé + `GIAM15` → `originalFee` 265.000, `discount` 9.000 (15% của 65.000), `fee` 256.000.
+- Ví dụ: ô tô 15 phút (0đ theo R1) + mất vé + `OTO25K` → `originalFee` 200.000, `discount` 0, `fee` 200.000.
+
+**R20. Thứ tự kiểm lỗi checkout (thay R16).**
+`INVALID_VEHICLE` → `INVALID_TIME` → `INVALID_LOST_TICKET` → `INVALID_VOUCHER` → `VOUCHER_EXPIRED` → `VOUCHER_NOT_APPLICABLE`.
+
 ## Câu hỏi đã chốt (từ B1)
 
 - **Biểu giá** không phải theo giờ đơn giản: xe máy theo R2, ô tô theo R3 + R4. Không tự đặt giá khác.
