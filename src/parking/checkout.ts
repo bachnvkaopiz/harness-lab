@@ -12,6 +12,7 @@ export interface CheckoutResponse {
 export type CheckoutErrorCode =
   | 'INVALID_VEHICLE'
   | 'INVALID_TIME'
+  | 'INVALID_LOST_TICKET'
   | 'INVALID_VOUCHER'
   | 'VOUCHER_EXPIRED'
   | 'VOUCHER_NOT_APPLICABLE'
@@ -27,6 +28,8 @@ const GIAM15_RATE_PERCENT = 15
 const GIAM15_STEP = 1_000
 const GIAM15_MAX = 30_000
 const OTO25K_AMOUNT = 25_000
+// R19: tiền phạt mất vé.
+const LOST_TICKET_PENALTY = 200_000
 
 /** R12: bỏ khoảng trắng đầu/cuối, không phân biệt hoa thường. Không khớp → null. */
 function normalizeVoucher(value: unknown): VoucherCode | null {
@@ -45,14 +48,21 @@ export function voucherDiscount(code: VoucherCode, originalFee: number): number 
   return Math.min(OTO25K_AMOUNT, originalFee)
 }
 
-/** R11–R16: phí gốc theo M1, rồi kiểm và áp mã giảm giá. */
+/** R11–R16, R18–R20 (thứ tự lỗi theo R20): phí gửi xe theo M1, phạt mất vé, rồi kiểm và áp mã giảm giá. */
 export function computeCheckout(body: unknown): CheckoutResult {
-  // R11: phí gốc và lỗi INVALID_VEHICLE → INVALID_TIME y như M1.
+  // R11: phí gửi xe và lỗi INVALID_VEHICLE → INVALID_TIME y như M1.
   const base: FeeResult = computeParkingFee(body)
   if (!base.ok) return base
 
   const input = body as Record<string, unknown>
-  const originalFee = base.fee
+  const parkingFee = base.fee
+
+  // R18, R20: lostTicket tùy chọn; có gửi thì phải là boolean. Kiểm sau thời gian, trước voucher.
+  if (input.lostTicket !== undefined && typeof input.lostTicket !== 'boolean') {
+    return { ok: false, error: 'INVALID_LOST_TICKET' }
+  }
+  // R19: originalFee = phí gửi xe + phạt mất vé.
+  const originalFee = parkingFee + (input.lostTicket === true ? LOST_TICKET_PENALTY : 0)
 
   // R12: không gửi voucher → không giảm.
   if (input.voucher === undefined) {
@@ -75,7 +85,8 @@ export function computeCheckout(body: unknown): CheckoutResult {
     return { ok: false, error: 'VOUCHER_NOT_APPLICABLE' }
   }
 
-  // R16: phí gốc 0đ → không giảm, vẫn 200.
-  const discount = originalFee === 0 ? 0 : voucherDiscount(code, originalFee)
+  // R19: giảm giá chỉ tính trên phí gửi xe, không trên tiền phạt.
+  // R16: phí gửi xe 0đ → không giảm, vẫn 200.
+  const discount = parkingFee === 0 ? 0 : voucherDiscount(code, parkingFee)
   return { ok: true, body: { originalFee, discount, fee: originalFee - discount } }
 }
