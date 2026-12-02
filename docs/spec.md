@@ -76,6 +76,7 @@ Chỉ làm API (Node.js + TypeScript + Express). Dữ liệu để trong bộ nh
 | 12 | R20 | car | 2026-12-01T08:00:00+07:00 | 2026-12-01T13:30:00+07:00 | `GIAM50` | `"x"` | 400 `{ error: "INVALID_LOST_TICKET" }` |
 | 13 | R19, R14 | motorbike | 2026-12-01T08:00:00+07:00 | 2026-12-01T20:00:00+07:00 | `OTO25K` | `true` | 400 `{ error: "VOUCHER_NOT_APPLICABLE" }` |
 | 14 | R19, R15 | car | 2026-12-31T20:00:00+07:00 | 2027-01-01T08:00:00+07:00 | `GIAM15` | `true` | 400 `{ error: "VOUCHER_EXPIRED" }` |
+| 15 | R18 | car | 2026-12-01T08:00:00+07:00 | 2026-12-01T13:30:00+07:00 | (không gửi) | `null` | 400 `{ error: "INVALID_LOST_TICKET" }` |
 
 ## Ngoài phạm vi
 
