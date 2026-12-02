@@ -17,6 +17,8 @@ export type WebhookResult =
 export interface PaymentStore {
   has(paymentId: string): boolean
   add(payment: PaymentWebhookRequest): void
+  /** Các webhook đã ghi nhận (mỗi payment_id một lần, lần đầu – R9). Dùng cho báo cáo M6. */
+  list(): readonly PaymentWebhookRequest[]
 }
 
 export function createPaymentStore(): PaymentStore {
@@ -26,6 +28,7 @@ export function createPaymentStore(): PaymentStore {
     add: (p) => {
       payments.set(p.payment_id, p)
     },
+    list: () => [...payments.values()],
   }
 }
 

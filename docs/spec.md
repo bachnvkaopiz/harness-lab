@@ -78,10 +78,51 @@ Chỉ làm API (Node.js + TypeScript + Express). Dữ liệu để trong bộ nh
 | 14 | R19, R15 | car | 2026-12-31T20:00:00+07:00 | 2027-01-01T08:00:00+07:00 | `GIAM15` | `true` | 400 `{ error: "VOUCHER_EXPIRED" }` |
 | 15 | R18 | car | 2026-12-01T08:00:00+07:00 | 2026-12-01T13:30:00+07:00 | (không gửi) | `null` | 400 `{ error: "INVALID_LOST_TICKET" }` |
 
+## M6 – Báo cáo doanh thu theo ngày
+
+- API: `GET /parking/reports/daily?date=2026-12-02`
+- Response 200: `{ "date": "2026-12-02", "total": 270000, "count": 4 }`
+- Mã lỗi: `400 { "error": "INVALID_DATE" }` khi `date` thiếu, sai dạng `YYYY-MM-DD`, hoặc không phải ngày có thật
+- Nguồn dữ liệu: các webhook M2 đã ghi nhận trong cùng `createApp()`
+- Quy tắc áp dụng: R21, R22, R23 (và R5, R9)
+
+#### Bảng ví dụ nghiệm thu M6
+
+**Bộ webhook S** – gửi lần lượt vào **cùng một app**, ký đúng bằng secret test của M2 (trừ khi ghi khác):
+
+| Mã | payment_id | status | amount | paid_at | Giờ Việt Nam |
+|---|---|---|---|---|---|
+| A | pay_A | SUCCESS | 215000 | 2026-12-02T14:00:00+07:00 | 02/12 14:00 |
+| B | pay_B | FAILED | 50000 | 2026-12-02T15:00:00+07:00 | 02/12 15:00 |
+| C | pay_C | SUCCESS | 30000 | 2026-12-01T17:30:00Z | 02/12 00:30 |
+| D | pay_D | SUCCESS | 20000 | 2026-12-02T16:59:59Z | 02/12 23:59:59 |
+| E | pay_E | SUCCESS | 40000 | 2026-12-02T17:00:00Z | 03/12 00:00 |
+| F | pay_A (gửi lại y hệt A) | SUCCESS | 215000 | 2026-12-02T14:00:00+07:00 | trùng, không tính |
+| G | pay_G | SUCCESS | 10000 | 2026-12-01T23:00:00+07:00 | 01/12 23:00 |
+| H | pay_H | SUCCESS | 5000 | 2026-12-03T01:30:00+09:00 | 02/12 23:30 |
+| X | pay_X, **ký sai secret** | SUCCESS | 99999 | 2026-12-02T10:00:00+07:00 | bị 401, không tính |
+
+`ticket_id` của mọi webhook là `T-0001`.
+
+| # | Quy tắc | Tình huống | Kết quả đúng |
+|---|---|---|---|
+| 1 | R21 | App mới, không gửi webhook, `date=2026-12-02` | 200 `{ date: "2026-12-02", total: 0, count: 0 }` |
+| 2 | R21, R22, R5 | Sau bộ S, `date=2026-12-02` (A + C + D + H) | 200 `{ date: "2026-12-02", total: 270000, count: 4 }` |
+| 3 | R21, R5 | Sau bộ S, `date=2026-12-03` (E) | 200 `{ date: "2026-12-03", total: 40000, count: 1 }` |
+| 4 | R21, R5 | Sau bộ S, `date=2026-12-01` (G; C không tính vào 01/12) | 200 `{ date: "2026-12-01", total: 10000, count: 1 }` |
+| 5 | R21 | Sau bộ S, `date=2026-12-04` | 200 `{ date: "2026-12-04", total: 0, count: 0 }` |
+| 6 | R22 | Bộ S gửi vào app khác, báo cáo gọi trên **app mới**, `date=2026-12-02` | 200 `{ date: "2026-12-02", total: 0, count: 0 }` |
+| 7 | R23 | Không có `date` | 400 `{ error: "INVALID_DATE" }` |
+| 8 | R23 | `date=2026-12-2` | 400 `{ error: "INVALID_DATE" }` |
+| 9 | R23 | `date=2026-02-30` | 400 `{ error: "INVALID_DATE" }` |
+| 10 | R23 | `date=2026-13-01` | 400 `{ error: "INVALID_DATE" }` |
+| 11 | R23 | `date=2026-12-02T00:00:00%2B07:00` | 400 `{ error: "INVALID_DATE" }` |
+| 12 | R23 | `date=2026-12-02&date=2026-12-03` | 400 `{ error: "INVALID_DATE" }` |
+
 ## Ngoài phạm vi
 
 - Database, đăng nhập/phân quyền, giao diện.
-- Vé tháng, báo cáo doanh thu (để dành M6+; chỉ làm khi có ticket riêng).
+- Vé tháng (cần thêm biển số vào request, mà `contracts/api.ts` không có trường này; chỉ làm khi có ticket riêng và hợp đồng được đổi).
 - Mã giảm giá khác `GIAM15`, `OTO25K`. Loại xe khác `motorbike`, `car`.
 - Gọi API KPay ra ngoài (`KPAY_API_KEY` chưa dùng).
 - Đổi tên trường hay kiểu trong `contracts/api.ts`.
