@@ -117,3 +117,4 @@ Mốc này do **người sửa tay**, không dùng Claude (xem `m4-sua-tay.md`).
 - Body không phải JSON hợp lệ: để Express xử lý mặc định, không cần trả `{ "error": ... }`.
 - Định dạng thời gian (chốt ở B2): không có giây (`2026-12-01T08:00+07:00`) → chấp nhận. `z` chữ thường, offset không có dấu `:` (`+0700`), giờ `24:00` → `INVALID_TIME`.
 - Thời gian gửi tính chính xác cả phần lẻ của giây: 15 phút 0,001 giây vẫn tính phí (R1).
+- `voucher` (chốt ở B4): không gửi trường → giảm 0. `null` hoặc không phải chuỗi → `INVALID_VOUCHER`. Kiểu M3 (`CheckoutResponse`…) chưa có trong `contracts/` nên khai báo trong `src/parking/checkout.ts`.

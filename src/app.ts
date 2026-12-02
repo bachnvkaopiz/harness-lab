@@ -1,4 +1,5 @@
 import express from 'express'
+import { computeCheckout } from './parking/checkout'
 import { type ParkingFeeResponse, computeParkingFee } from './parking/fee'
 import { createPaymentStore, handlePaymentWebhook } from './payments/webhook'
 
@@ -45,6 +46,16 @@ export function createApp(): express.Express {
     }
     const body: ParkingFeeResponse = { fee: result.fee }
     res.json(body)
+  })
+
+  // M3: tính tiền khi xe ra, có mã giảm giá (R11–R16).
+  app.post('/parking/checkout', (req, res) => {
+    const result = computeCheckout(req.body)
+    if (!result.ok) {
+      res.status(400).json({ error: result.error })
+      return
+    }
+    res.json(result.body)
   })
 
   return app
